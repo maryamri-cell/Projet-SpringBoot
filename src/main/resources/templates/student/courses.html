@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mes Cours - HouMar-Tech</title>
+    <link th:href="@{/css/style.css}" rel="stylesheet">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="sidebar-brand">
+                <div class="sidebar-brand-icon">💡</div>
+                <span class="sidebar-brand-text">HouMar-Tech</span>
+            </div>
+            
+            <nav class="sidebar-nav">
+                <div class="nav-section-title">Espace Étudiant</div>
+                <a th:href="@{/student/dashboard}" class="nav-item">
+                    <span class="nav-item-icon">🏠</span>
+                    <span>Mon tableau de bord</span>
+                </a>
+                <a th:href="@{/student/courses}" class="nav-item active">
+                    <span class="nav-item-icon">📖</span>
+                    <span>Mes cours</span>
+                </a>
+                <a th:href="@{/student/evaluations}" class="nav-item">
+                    <span class="nav-item-icon">📋</span>
+                    <span>Mes évaluations</span>
+                </a>
+                
+                <div class="nav-section-title">IA & Apprentissage</div>
+                <a th:href="@{/student/courses}" class="nav-item">
+                    <span class="nav-item-icon">💬</span>
+                    <span>Assistant IA</span>
+                </a>
+                <a th:href="@{/student/courses}" class="nav-item">
+                    <span class="nav-item-icon">🤖</span>
+                    <span>Entrainement</span>
+                </a>
+            </nav>
+            
+            <div class="sidebar-footer">
+                <div class="user-info">
+                    <div class="user-avatar">E</div>
+                    <div class="user-details">
+                        <div class="user-name" sec:authentication="name">Étudiant</div>
+                        <div class="user-role">Étudiant</div>
+                    </div>
+                </div>
+                <form th:action="@{/logout}" method="post" style="margin-top: var(--space-4);">
+                    <button type="submit" class="btn btn-secondary btn-full">
+                        Se déconnecter
+                    </button>
+                </form>
+            </div>
+        </aside>
+        
+        <!-- Main Content -->
+        <main class="main-content">
+            <div th:if="${success}" class="alert alert-success animate-fade-in">
+                <div class="alert-content">
+                    <div class="alert-message" th:text="${success}"></div>
+                </div>
+            </div>
+            
+            <div class="page-header">
+                <div class="page-header-content">
+                    <h1 class="page-title">Mes cours</h1>
+                    <p class="page-subtitle">Accédez à vos cours et commencez à apprendre</p>
+                </div>
+            </div>
+            
+            <div th:if="${#lists.isEmpty(courses)}">
+                <div class="card">
+                    <div class="empty-state" style="padding: var(--space-12) var(--space-8);">
+                        <div class="empty-state-icon">📚</div>
+                        <h3 class="empty-state-title">Aucun cours inscrit</h3>
+                        <p class="empty-state-description">Contactez votre administrateur pour vous inscrire à des cours.</p>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="courses-grid" th:unless="${#lists.isEmpty(courses)}">
+                <div th:each="course : ${courses}" class="course-card animate-fade-in">
+                    <div class="course-card-image">
+                        <span th:if="${course.indexed}" style="position: absolute; top: var(--space-3); right: var(--space-3); background: var(--secondary); padding: var(--space-1) var(--space-2); border-radius: var(--radius-full); font-size: 0.75rem; font-weight: 700;">
+                            IA
+                        </span>
+                    </div>
+                    <div class="course-card-body">
+                        <div class="course-card-category" th:text="'Général'">Catégorie</div>
+                        <h3 class="course-card-title" th:text="${course.title}">Titre du cours</h3>
+                        <p class="course-card-description" th:text="${#strings.abbreviate(course.description, 100)}">Description du cours</p>
+                    </div>
+                    <div class="course-card-footer">
+                        <a th:href="@{/student/courses/{id}(id=${course.id})}" class="btn btn-primary btn-sm">
+                            Accéder
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+</body>
+</html>

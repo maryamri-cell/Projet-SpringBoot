@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Inscriptions au cours - HouMar-Tech</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link th:href="@{/css/style.css}" rel="stylesheet">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="sidebar-brand">
+                <div class="sidebar-brand-icon">💡</div>
+                <span class="sidebar-brand-text">HouMar-Tech</span>
+            </div>
+            
+            <nav class="sidebar-nav">
+                <div class="nav-section-title">Administration</div>
+                <a th:href="@{/admin/dashboard}" class="nav-item">
+                    <span class="nav-item-icon">📊</span>
+                    <span>Tableau de bord</span>
+                </a>
+                <a th:href="@{/admin/courses}" class="nav-item active">
+                    <span class="nav-item-icon">📚</span>
+                    <span>Cours</span>
+                </a>
+                <a th:href="@{/admin/students}" class="nav-item">
+                    <span class="nav-item-icon">👥</span>
+                    <span>Étudiants</span>
+                </a>
+                <a th:href="@{/admin/evaluations}" class="nav-item">
+                    <span class="nav-item-icon">📝</span>
+                    <span>Évaluations</span>
+                </a>
+            </nav>
+            
+            <div class="sidebar-footer">
+                <div class="user-info">
+                    <div class="user-avatar">A</div>
+                    <div class="user-details">
+                        <div class="user-name" sec:authentication="name">Admin</div>
+                        <div class="user-role">Administrateur</div>
+                    </div>
+                </div>
+                <form th:action="@{/logout}" method="post" style="margin-top: 1rem;">
+                    <button type="submit" class="btn btn-secondary" style="width: 100%;">
+                        🚪 Se déconnecter
+                    </button>
+                </form>
+            </div>
+        </aside>
+        
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Page Header -->
+            <div class="page-header" style="margin-bottom: 2rem;">
+                <div style="display: flex; align-items: center; justify-content: space-between;">
+                    <div>
+                        <a th:href="@{/admin/courses}" class="btn btn-secondary btn-sm mb-2">
+                            ← Retour aux cours
+                        </a>
+                        <h1 class="page-title" style="margin-bottom: 0.5rem;">📚 Inscriptions: <span th:text="${course.title}">Cours</span></h1>
+                        <p class="page-subtitle">Gérez les étudiants inscrits à ce cours</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Course Info Card -->
+            <div class="card" style="margin-bottom: 2rem; background: linear-gradient(135deg, rgba(59, 130, 246, 0.1) 0%, rgba(37, 99, 235, 0.05) 100%); border-color: rgba(59, 130, 246, 0.2);">
+                <div style="display: flex; align-items: center; gap: 1.5rem;">
+                    <div style="font-size: 3rem;">📖</div>
+                    <div style="flex: 1;">
+                        <h3 style="color: var(--accent-blue); margin-bottom: 0.25rem;" th:text="${course.title}">Titre du cours</h3>
+                        <p style="color: var(--text-secondary); margin: 0;" th:text="${course.description}">Description</p>
+                    </div>
+                    <div style="display: flex; gap: 1rem;">
+                        <div style="text-align: center;">
+                            <div style="font-size: 1.5rem; font-weight: 700; color: var(--accent-blue);" th:text="${#lists.size(enrolledStudents)}">0</div>
+                            <div style="font-size: 0.75rem; color: var(--text-muted);">Inscrits</div>
+                        </div>
+                        <div style="text-align: center;">
+                            <div style="font-size: 1.5rem; font-weight: 700; color: var(--accent-green);" th:text="${#lists.size(availableStudents)}">0</div>
+                            <div style="font-size: 0.75rem; color: var(--text-muted);">Disponibles</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Students Grid -->
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; margin-bottom: 2rem;">
+                
+                <!-- Étudiants inscrits -->
+                <div class="card">
+                    <div class="card-header" style="border-bottom: 2px solid rgba(34, 197, 94, 0.2);">
+                        <div style="display: flex; align-items: center; gap: 0.75rem;">
+                            <span style="font-size: 1.5rem;">✓</span>
+                            <h2 class="card-title" style="color: var(--accent-green); margin: 0;">Étudiants inscrits</h2>
+                            <span class="badge badge-success" th:text="${#lists.size(enrolledStudents)}">0</span>
+                        </div>
+                    </div>
+                    
+                    <div th:if="${#lists.isEmpty(enrolledStudents)}" style="padding: 2rem; text-align: center;">
+                        <div style="font-size: 3rem; margin-bottom: 1rem;">😴</div>
+                        <p style="color: var(--text-muted); margin: 0;">Aucun étudiant inscrit à ce cours pour le moment.</p>
+                    </div>
+                    
+                    <div th:unless="${#lists.isEmpty(enrolledStudents)}" style="display: flex; flex-direction: column; gap: 0.75rem; padding: var(--space-6);">
+                        <div th:each="student : ${enrolledStudents}" style="display: flex; align-items: center; justify-content: space-between; padding: 1rem; background: rgba(34, 197, 94, 0.05); border-radius: 8px; border-left: 3px solid var(--accent-green); transition: all 0.2s ease;">
+                            <div style="display: flex; align-items: center; gap: 0.75rem; flex: 1;">
+                                <div class="user-avatar" style="width: 40px; height: 40px; font-size: 0.9rem; background: linear-gradient(135deg, #22c55e 0%, #16a34a 100%); box-shadow: 0 2px 8px rgba(34, 197, 94, 0.3);">
+                                    <span th:text="${#strings.substring(student.fullName, 0, 1)}">E</span>
+                                </div>
+                                <div style="flex: 1;">
+                                    <div style="font-weight: 600; color: var(--text-primary); font-size: 0.95rem;" th:text="${student.fullName}">Nom</div>
+                                    <div style="font-size: 0.8rem; color: var(--text-muted);" th:text="${student.email}">email@example.com</div>
+                                </div>
+                            </div>
+                            <form th:action="@{/admin/courses/{cid}/unenroll/{sid}(cid=${course.id}, sid=${student.id})}" 
+                                  method="post" style="margin: 0;"
+                                  onsubmit="return confirm('Êtes-vous sûr de vouloir désinscrire cet étudiant ?')">
+                                <button type="submit" class="btn btn-danger btn-sm" style="padding: 0.5rem 1rem; font-size: 0.85rem;">
+                                    ✗ Retirer
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Étudiants disponibles -->
+                <div class="card">
+                    <div class="card-header" style="border-bottom: 2px solid rgba(59, 130, 246, 0.2);">
+                        <div style="display: flex; align-items: center; gap: 0.75rem;">
+                            <span style="font-size: 1.5rem;">+</span>
+                            <h2 class="card-title" style="color: var(--accent-blue); margin: 0;">Étudiants disponibles</h2>
+                            <span class="badge badge-info" th:text="${#lists.size(availableStudents)}">0</span>
+                        </div>
+                    </div>
+                    
+                    <div th:if="${#lists.isEmpty(availableStudents)}" style="padding: 2rem; text-align: center;">
+                        <div style="font-size: 3rem; margin-bottom: 1rem;">🎉</div>
+                        <p style="color: var(--text-muted); margin: 0;">Tous les étudiants sont déjà inscrits à ce cours !</p>
+                    </div>
+                    
+                    <div th:unless="${#lists.isEmpty(availableStudents)}" style="display: flex; flex-direction: column; gap: 0.75rem; padding: var(--space-6);">
+                        <div th:each="student : ${availableStudents}" style="display: flex; align-items: center; justify-content: space-between; padding: 1rem; background: rgba(59, 130, 246, 0.05); border-radius: 8px; border-left: 3px solid var(--accent-blue); transition: all 0.2s ease;">
+                            <div style="display: flex; align-items: center; gap: 0.75rem; flex: 1;">
+                                <div class="user-avatar" style="width: 40px; height: 40px; font-size: 0.9rem; background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%); box-shadow: 0 2px 8px rgba(59, 130, 246, 0.3);">
+                                    <span th:text="${#strings.substring(student.fullName, 0, 1)}">E</span>
+                                </div>
+                                <div style="flex: 1;">
+                                    <div style="font-weight: 600; color: var(--text-primary); font-size: 0.95rem;" th:text="${student.fullName}">Nom</div>
+                                    <div style="font-size: 0.8rem; color: var(--text-muted);" th:text="${student.email}">email@example.com</div>
+                                </div>
+                            </div>
+                            <form th:action="@{/admin/courses/{cid}/enroll/{sid}(cid=${course.id}, sid=${student.id})}" 
+                                  method="post" style="margin: 0;">
+                                <button type="submit" class="btn btn-success btn-sm" style="padding: 0.5rem 1rem; font-size: 0.85rem;">
+                                    + Inscrire
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+    
+    <style>
+        @media (max-width: 768px) {
+            div[style*="grid-template-columns: 1fr 1fr"] {
+                grid-template-columns: 1fr !important;
+            }
+        }
+    </style>
+</body>
+</html>

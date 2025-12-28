@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="${course.title} + ' - Chatbot IA'">Chatbot - HouMar-Tech</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link th:href="@{/css/style.css}" rel="stylesheet">
+    <style>
+        .chat-container {
+            display: flex;
+            flex-direction: column;
+            height: 600px;
+            background: var(--bg-card);
+            border-radius: var(--radius-lg);
+            border: 1px solid var(--border-default);
+            overflow: hidden;
+            box-shadow: var(--shadow-md);
+        }
+
+        .chat-header {
+            background: linear-gradient(135deg, var(--accent) 0%, var(--accent-hover) 100%);
+            color: white;
+            padding: 1.25rem 1.5rem;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            border-bottom: 1px solid var(--border-default);
+        }
+
+        .chat-header-title {
+            font-family: 'Amarna', 'Caveat', serif;
+            font-size: 1.125rem;
+            font-weight: 700;
+            color: white;
+        }
+
+        .chat-header-subtitle {
+            font-size: 0.75rem;
+            opacity: 0.9;
+            margin-left: auto;
+            color: rgba(255,255,255,0.85);
+        }
+
+        .chat-messages {
+            flex: 1;
+            overflow-y: auto;
+            padding: 1.25rem;
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+            background: var(--bg-primary);
+        }
+
+        .message {
+            display: flex;
+            gap: 0.75rem;
+            animation: slideIn 0.3s ease-out;
+        }
+
+        .message.student {
+            justify-content: flex-end;
+        }
+
+        .message.ai {
+            justify-content: flex-start;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .message-bubble {
+            max-width: 70%;
+            padding: 0.875rem 1rem;
+            border-radius: var(--radius-md);
+            word-wrap: break-word;
+            font-size: 0.9375rem;
+            line-height: 1.5;
+        }
+
+        .message.student .message-bubble {
+            background: linear-gradient(135deg, var(--accent) 0%, var(--accent-hover) 100%);
+            color: white;
+            border-bottom-right-radius: 2px;
+        }
+
+        .message.ai .message-bubble {
+            background: var(--bg-card);
+            color: var(--text-secondary);
+            border-bottom-left-radius: 2px;
+            border: 1px solid var(--border-default);
+        }
+
+        .chat-input-area {
+            background: var(--bg-card);
+            padding: 1rem;
+            border-top: 1px solid var(--border-default);
+            display: flex;
+            gap: 0.75rem;
+        }
+
+        .chat-input {
+            flex: 1;
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-default);
+            color: var(--text-primary);
+            padding: 0.75rem;
+            border-radius: var(--radius-sm);
+            font-size: 0.9375rem;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            resize: none;
+            max-height: 60px;
+        }
+
+        .chat-input::placeholder {
+            color: var(--text-tertiary);
+        }
+
+        .chat-input:focus {
+            outline: none;
+            border-color: var(--accent);
+            background: var(--bg-primary);
+        }
+
+        .chat-send-btn {
+            background: linear-gradient(135deg, var(--accent) 0%, var(--accent-hover) 100%);
+            color: white;
+            border: none;
+            padding: 0.75rem 1.5rem;
+            border-radius: var(--radius-sm);
+            cursor: pointer;
+            font-weight: 600;
+            transition: transform var(--transition-fast), box-shadow var(--transition-fast);
+            font-size: 0.875rem;
+        }
+
+        .chat-send-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 16px rgba(6, 182, 212, 0.2);
+        }
+
+        .chat-send-btn:active {
+            transform: translateY(0);
+        }
+
+        .chat-send-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .loading-indicator {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            color: var(--text-muted);
+            font-size: 0.8125rem;
+        }
+
+        .typing-indicator {
+            display: flex;
+            gap: 0.25rem;
+        }
+
+        .typing-dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: var(--accent);
+            animation: typingAnimation 1.4s infinite;
+        }
+
+        .typing-dot:nth-child(2) {
+            animation-delay: 0.2s;
+        }
+
+        .typing-dot:nth-child(3) {
+            animation-delay: 0.4s;
+        }
+
+        @keyframes typingAnimation {
+            0%, 60%, 100% {
+                opacity: 0.3;
+            }
+            30% {
+                opacity: 1;
+            }
+        }
+
+        .message-timestamp {
+            font-size: 0.6875rem;
+            opacity: 0.6;
+            margin-top: 0.25rem;
+        }
+
+        .message.student .message-timestamp {
+            text-align: right;
+        }
+
+        .empty-state {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100%;
+            color: var(--text-muted);
+            text-align: center;
+        }
+
+        .empty-state-icon {
+            font-size: 3rem;
+            margin-bottom: 1rem;
+            opacity: 0.5;
+        }
+
+        .empty-state-text {
+            font-size: 0.875rem;
+            line-height: 1.5;
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="sidebar-brand">
+                <div class="sidebar-brand-icon">💡</div>
+                <span class="sidebar-brand-text">HouMar-Tech</span>
+            </div>
+            
+            <nav class="sidebar-nav">
+                <div class="nav-section-title">Espace Étudiant</div>
+                <a th:href="@{/student/dashboard}" class="nav-item">
+                    <span class="nav-item-icon">🏠</span>
+                    <span>Mon tableau de bord</span>
+                </a>
+                <a th:href="@{/student/courses}" class="nav-item">
+                    <span class="nav-item-icon">📖</span>
+                    <span>Mes cours</span>
+                </a>
+                <a th:href="@{/student/evaluations}" class="nav-item">
+                    <span class="nav-item-icon">📋</span>
+                    <span>Mes évaluations</span>
+                </a>
+                
+                <div class="nav-section-title">IA & Apprentissage</div>
+                <a th:href="@{/student/courses/{id}(id=${course.id})}" class="nav-item active">
+                    <span class="nav-item-icon">💬</span>
+                    <span>Assistant IA</span>
+                </a>
+            </nav>
+            
+            <div class="sidebar-footer">
+                <div class="user-info">
+                    <div class="user-avatar">E</div>
+                    <div class="user-details">
+                        <div class="user-name" sec:authentication="name">Étudiant</div>
+                        <div class="user-role">Étudiant</div>
+                    </div>
+                </div>
+                <form th:action="@{/logout}" method="post" style="margin-top: 1rem;">
+                    <button type="submit" class="btn-logout">Déconnexion</button>
+                </form>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <div class="content-header">
+                <h1 th:text="${course.title} + ' - Assistant IA'">Titre du cours - Assistant IA</h1>
+                <p class="subtitle">Posez des questions pour mieux comprendre le cours</p>
+            </div>
+
+            <div class="content-body">
+                <div class="chat-container">
+                    <!-- Chat Header -->
+                    <div class="chat-header">
+                        <span>🤖</span>
+                        <div>
+                            <div class="chat-header-title">Assistant IA Pédagogique</div>
+                            <div class="chat-header-subtitle" id="statusIndicator">Prêt à vous aider</div>
+                        </div>
+                    </div>
+
+                    <!-- Chat Messages -->
+                    <div class="chat-messages" id="chatMessages">
+                        <div class="empty-state">
+                            <div class="empty-state-icon">💬</div>
+                            <div class="empty-state-text">
+                                <div style="font-weight: 600; margin-bottom: 4px;">Bienvenue!</div>
+                                <div>Posez une question sur le contenu du cours pour démarrer.</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Chat Input -->
+                    <div class="chat-input-area">
+                        <textarea 
+                            id="chatInput" 
+                            class="chat-input" 
+                            placeholder="Tapez votre question..." 
+                            rows="1"></textarea>
+                        <button id="chatSendBtn" class="chat-send-btn">Envoyer</button>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        const chatMessages = document.getElementById('chatMessages');
+        const chatInput = document.getElementById('chatInput');
+        const chatSendBtn = document.getElementById('chatSendBtn');
+        const statusIndicator = document.getElementById('statusIndicator');
+        const courseId = [[${course.id}]];
+        const apiUrl = `/api/chat/message/${courseId}`;
+
+        // Auto-resize textarea
+        chatInput.addEventListener('input', function() {
+            this.style.height = 'auto';
+            this.style.height = Math.min(this.scrollHeight, 100) + 'px';
+        });
+
+        // Send message on Enter (Shift+Enter for new line)
+        chatInput.addEventListener('keypress', function(e) {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                sendMessage();
+            }
+        });
+
+        // Send button click
+        chatSendBtn.addEventListener('click', sendMessage);
+
+        function sendMessage() {
+            const message = chatInput.value.trim();
+            
+            if (!message) return;
+
+            // Clear input
+            chatInput.value = '';
+            chatInput.style.height = 'auto';
+
+            // Clear empty state if visible
+            const emptyState = chatMessages.querySelector('.empty-state');
+            if (emptyState) {
+                emptyState.remove();
+            }
+
+            // Add user message to chat
+            addMessage(message, 'student');
+
+            // Show loading indicator
+            showLoadingIndicator();
+            chatSendBtn.disabled = true;
+            statusIndicator.textContent = 'En cours de traitement...';
+
+            // Send to server
+            fetch(apiUrl, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({ message: message })
+            })
+            .then(response => response.json())
+            .then(data => {
+                // Remove loading indicator
+                removeLoadingIndicator();
+
+                if (data.success) {
+                    addMessage(data.aiResponse, 'ai', data.timestamp);
+                    statusIndicator.textContent = 'Prêt à vous aider';
+                } else {
+                    addMessage('Une erreur est survenue: ' + data.error, 'ai');
+                    statusIndicator.textContent = 'Erreur';
+                }
+
+                chatSendBtn.disabled = false;
+                chatInput.focus();
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                removeLoadingIndicator();
+                addMessage('Une erreur de connexion est survenue. Veuillez réessayer.', 'ai');
+                statusIndicator.textContent = 'Erreur de connexion';
+                chatSendBtn.disabled = false;
+                chatInput.focus();
+            });
+        }
+
+        function addMessage(text, sender, timestamp) {
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${sender}`;
+
+            const bubbleDiv = document.createElement('div');
+            bubbleDiv.className = 'message-bubble';
+            bubbleDiv.textContent = text;
+
+            messageDiv.appendChild(bubbleDiv);
+
+            if (timestamp) {
+                const timestampDiv = document.createElement('div');
+                timestampDiv.className = 'message-timestamp';
+                timestampDiv.textContent = timestamp;
+                messageDiv.appendChild(timestampDiv);
+            }
+
+            chatMessages.appendChild(messageDiv);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        }
+
+        function showLoadingIndicator() {
+            const messageDiv = document.createElement('div');
+            messageDiv.className = 'message ai';
+            messageDiv.id = 'loadingMessage';
+
+            const bubbleDiv = document.createElement('div');
+            bubbleDiv.className = 'message-bubble';
+
+            const loadingDiv = document.createElement('div');
+            loadingDiv.className = 'loading-indicator';
+
+            const typingDiv = document.createElement('div');
+            typingDiv.className = 'typing-indicator';
+            typingDiv.innerHTML = '<div class="typing-dot"></div><div class="typing-dot"></div><div class="typing-dot"></div>';
+
+            loadingDiv.appendChild(document.createTextNode('L\'assistant réfléchit'));
+            loadingDiv.appendChild(typingDiv);
+
+            bubbleDiv.appendChild(loadingDiv);
+            messageDiv.appendChild(bubbleDiv);
+
+            chatMessages.appendChild(messageDiv);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        }
+
+        function removeLoadingIndicator() {
+            const loadingMessage = document.getElementById('loadingMessage');
+            if (loadingMessage) {
+                loadingMessage.remove();
+            }
+        }
+
+        // Load chat history on page load
+        window.addEventListener('load', function() {
+            fetch(`/api/chat/history/${courseId}`)
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success && data.messages.length > 0) {
+                        // Clear empty state
+                        const emptyState = chatMessages.querySelector('.empty-state');
+                        if (emptyState) {
+                            emptyState.remove();
+                        }
+
+                        // Add messages from history
+                        data.messages.forEach(msg => {
+                            if (msg.sender === 'student') {
+                                addMessage(msg.userMessage, 'student', msg.timestamp);
+                            } else {
+                                addMessage(msg.aiResponse, 'ai', msg.timestamp);
+                            }
+                        });
+                    }
+                })
+                .catch(error => console.error('Error loading history:', error));
+        });
+
+        // Focus input on page load
+        window.addEventListener('load', function() {
+            chatInput.focus();
+        });
+    </script>
+</body>
+</html>
+                        <div class="chat-header-icon">🤖</div>
+                        <div class="chat-header-content">
+                            <h3 class="chat-header-title">Assistant IA Pédagogique</h3>
+                            <p class="chat-header-subtitle">Explorez le contenu du cours</p>
+                        </div>
+                        <div class="chat-status">
+                            <div class="status-dot"></div>
+                            <span id="statusIndicator">Prêt</span>
+                        </div>
+                    </div>

@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard Admin - HouMar-Tech</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link th:href="@{/css/style.css}" rel="stylesheet">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="sidebar-brand">
+                <div class="sidebar-brand-icon">💡</div>
+                <span class="sidebar-brand-text">HouMar-Tech</span>
+            </div>
+            
+            <nav class="sidebar-nav">
+                <div class="nav-section-title">Administration</div>
+                <a th:href="@{/admin/dashboard}" class="nav-item active">
+                    <span class="nav-item-icon">📊</span>
+                    <span>Tableau de bord</span>
+                </a>
+                <a th:href="@{/admin/courses}" class="nav-item">
+                    <span class="nav-item-icon">📚</span>
+                    <span>Cours</span>
+                </a>
+                <a th:href="@{/admin/students}" class="nav-item">
+                    <span class="nav-item-icon">👥</span>
+                    <span>Étudiants</span>
+                </a>
+                <a th:href="@{/admin/evaluations}" class="nav-item">
+                    <span class="nav-item-icon">📝</span>
+                    <span>Évaluations</span>
+                </a>
+            </nav>
+            
+            <div class="sidebar-footer">
+                <div class="user-info">
+                    <div class="user-avatar">A</div>
+                    <div class="user-details">
+                        <div class="user-name" sec:authentication="name">Admin</div>
+                        <div class="user-role">Administrateur</div>
+                    </div>
+                </div>
+                <form th:action="@{/logout}" method="post" style="margin-top: 1rem;">
+                    <button type="submit" class="btn btn-secondary" style="width: 100%;">
+                        Se déconnecter
+                    </button>
+                </form>
+            </div>
+        </aside>
+        
+        <!-- Main Content -->
+        <main class="main-content">
+            <div th:if="${success}" class="alert alert-success">
+                <span th:text="${success}"></span>
+            </div>
+            
+            <div class="page-header">
+                <div>
+                    <h1 class="page-title">Tableau de bord</h1>
+                    <p class="page-subtitle">Vue d'ensemble de la plateforme</p>
+                </div>
+            </div>
+            
+            <!-- Stats Grid -->
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-icon purple"></div>
+                    <div class="stat-content">
+                        <h3 th:text="${totalCourses}">0</h3>
+                        <p>Cours total</p>
+                    </div>
+                </div>
+                
+                <div class="stat-card">
+                    <div class="stat-icon blue"></div>
+                    <div class="stat-content">
+                        <h3 th:text="${totalStudents}">0</h3>
+                        <p>Étudiants inscrits</p>
+                    </div>
+                </div>
+                
+                <div class="stat-card">
+                    <div class="stat-icon green"></div>
+                    <div class="stat-content">
+                        <h3 th:text="${publishedCourses}">0</h3>
+                        <p>Cours publiés</p>
+                    </div>
+                </div>
+                
+                <div class="stat-card">
+                    <div class="stat-icon orange"></div>
+                    <div class="stat-content">
+                        <h3 th:text="${indexedCourses}">0</h3>
+                        <p>Cours indexés (RAG)</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Student Progression Chart -->
+            <div class="content-section" style="margin-top: 2rem;">
+                <h2 style="margin-bottom: 1.5rem; color: var(--text-primary);">📈 Progression des Étudiants par Cours</h2>
+                <div id="progressionChart" style="width: 100%; height: 400px; background: #f8f9fa; border-radius: 8px; display: flex; align-items: center; justify-content: center;">
+                    <p style="color: var(--text-muted);">Chargement du graphique...</p>
+                </div>
+            </div>
+
+
+        </main>
+    </div>
+
+    <!-- Chart.js Library -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@3.9.1/dist/chart.min.js"></script>
+    <script th:inline="javascript">
+        // Données de progression pour le graphique
+        const progressionData = [[${studentProgression}]];
+        
+        if (progressionData && progressionData.length > 0) {
+            // Grouper les données par cours
+            const courseMap = {};
+            progressionData.forEach(prog => {
+                if (!courseMap[prog.courseName]) {
+                    courseMap[prog.courseName] = [];
+                }
+                courseMap[prog.courseName].push({
+                    name: prog.studentName,
+                    progression: prog.progression,
+                    level: prog.level
+                });
+            });
+            
+            // Préparer les données pour le graphique
+            const labels = Object.keys(courseMap);
+            const datasets = [];
+            const colors = ['#f97316', '#3b82f6', '#10b981', '#8b5cf6', '#ec4899'];
+            
+            let colorIndex = 0;
+            progressionData.forEach((prog, idx) => {
+                if (!datasets.find(ds => ds.label === prog.studentName)) {
+                    const courseValues = [];
+                    labels.forEach(label => {
+                        const studentCourseData = courseMap[label].find(d => d.name === prog.studentName);
+                        courseValues.push(studentCourseData ? studentCourseData.progression : 0);
+                    });
+                    
+                    datasets.push({
+                        label: prog.studentName,
+                        data: courseValues,
+                        borderColor: colors[colorIndex % colors.length],
+                        backgroundColor: colors[colorIndex % colors.length] + '20',
+                        borderWidth: 2,
+                        tension: 0.4,
+                        fill: true,
+                        pointRadius: 5,
+                        pointHoverRadius: 7,
+                        pointBackgroundColor: colors[colorIndex % colors.length],
+                        pointBorderColor: '#fff',
+                        pointBorderWidth: 2
+                    });
+                    colorIndex++;
+                }
+            });
+            
+            // Créer le graphique
+            const ctx = document.getElementById('progressionChart');
+            ctx.innerHTML = ''; // Vider le contenu par défaut
+            
+            const canvas = document.createElement('canvas');
+            ctx.appendChild(canvas);
+            
+            new Chart(canvas, {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: datasets
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    interaction: {
+                        intersect: false,
+                        mode: 'index'
+                    },
+                    plugins: {
+                        legend: {
+                            display: true,
+                            position: 'top',
+                            labels: {
+                                usePointStyle: true,
+                                padding: 15,
+                                font: {
+                                    size: 12,
+                                    weight: '500'
+                                },
+                                color: '#666'
+                            }
+                        },
+                        tooltip: {
+                            backgroundColor: 'rgba(0, 0, 0, 0.8)',
+                            padding: 12,
+                            titleFont: { size: 14, weight: 'bold' },
+                            bodyFont: { size: 13 },
+                            callbacks: {
+                                label: function(context) {
+                                    return context.dataset.label + ': ' + context.parsed.y.toFixed(1) + '%';
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            max: 100,
+                            ticks: {
+                                callback: function(value) {
+                                    return value + '%';
+                                },
+                                font: { size: 11 }
+                            },
+                            grid: {
+                                color: '#e0e0e0',
+                                drawBorder: false
+                            }
+                        },
+                        x: {
+                            grid: {
+                                display: false,
+                                drawBorder: false
+                            },
+                            ticks: {
+                                font: { size: 11 }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+    </script>
+</body>
+</html>

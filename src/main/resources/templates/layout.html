@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="${title ?: 'HouMar-Tech'}"></title>
+    <link th:href="@{/css/style.css}" rel="stylesheet">
+    <th:block layout:fragment="extra-css"></th:block>
+</head>
+<body>
+    <div class="app-container">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="sidebar-brand">
+                <div class="sidebar-brand-icon">💡</div>
+                <span class="sidebar-brand-text">HouMar-Tech</span>
+            </div>
+            
+            <nav class="sidebar-nav">
+                <!-- Admin Navigation -->
+                <div sec:authorize="hasRole('ADMIN')">
+                    <div class="nav-section-title">Administration</div>
+                    <a th:href="@{/admin/dashboard}" class="nav-item" th:classappend="${#strings.contains(#httpServletRequest.requestURI, '/admin/dashboard')} ? 'active' : ''">
+                        <span class="nav-item-icon">📊</span>
+                        <span>Tableau de bord</span>
+                    </a>
+                    <a th:href="@{/admin/courses}" class="nav-item" th:classappend="${#strings.contains(#httpServletRequest.requestURI, '/admin/course')} ? 'active' : ''">
+                        <span class="nav-item-icon">📚</span>
+                        <span>Cours</span>
+                    </a>
+                    <a th:href="@{/admin/students}" class="nav-item" th:classappend="${#strings.contains(#httpServletRequest.requestURI, '/admin/student')} ? 'active' : ''">
+                        <span class="nav-item-icon">👥</span>
+                        <span>Étudiants</span>
+                    </a>
+                    <a th:href="@{/admin/evaluations}" class="nav-item" th:classappend="${#strings.contains(#httpServletRequest.requestURI, '/admin/evaluation')} ? 'active' : ''">
+                        <span class="nav-item-icon">📝</span>
+                        <span>Évaluations</span>
+                    </a>
+                </div>
+                
+                <!-- Student Navigation -->
+                <div sec:authorize="hasRole('STUDENT')">
+                    <div class="nav-section-title">Espace Étudiant</div>
+                    <a th:href="@{/student/dashboard}" class="nav-item" th:classappend="${#strings.contains(#httpServletRequest.requestURI, '/student/dashboard')} ? 'active' : ''">
+                        <span class="nav-item-icon">🏠</span>
+                        <span>Mon tableau de bord</span>
+                    </a>
+                    <a th:href="@{/student/courses}" class="nav-item" th:classappend="${#strings.contains(#httpServletRequest.requestURI, '/student/course')} ? 'active' : ''">
+                        <span class="nav-item-icon">📖</span>
+                        <span>Mes cours</span>
+                    </a>
+                    <a th:href="@{/student/evaluations}" class="nav-item" th:classappend="${#strings.contains(#httpServletRequest.requestURI, '/student/evaluation')} ? 'active' : ''">
+                        <span class="nav-item-icon">📋</span>
+                        <span>Mes évaluations</span>
+                    </a>
+                </div>
+                
+                <div class="nav-section-title">IA & Apprentissage</div>
+                <div sec:authorize="hasRole('STUDENT')">
+                    <a th:href="@{/student/courses}" class="nav-item">
+                        <span class="nav-item-icon">🤖</span>
+                        <span>Entrainement</span>
+                    </a>
+                    <button id="openGlobalChat" class="nav-item" style="text-align: left;">
+                        <span class="nav-item-icon">💬</span>
+                        <span>Assistant IA</span>
+                    </button>
+                </div>
+            </nav>
+            
+            <div class="sidebar-footer">
+                <div class="user-info">
+                    <div class="user-avatar" sec:authorize="hasRole('ADMIN')">A</div>
+                    <div class="user-avatar" sec:authorize="hasRole('STUDENT')">E</div>
+                    <div class="user-details">
+                        <div class="user-name" sec:authentication="name"></div>
+                        <div class="user-role" sec:authorize="hasRole('ADMIN')">Administrateur</div>
+                        <div class="user-role" sec:authorize="hasRole('STUDENT')">Étudiant</div>
+                    </div>
+                </div>
+                <form th:action="@{/logout}" method="post" style="margin-top: var(--space-4);">
+                    <button type="submit" class="btn btn-secondary btn-full">
+                        Se déconnecter
+                    </button>
+                </form>
+            </div>
+        </aside>
+        
+        <!-- Main Content -->
+        <main class="main-content">
+            <div th:if="${success}" class="alert alert-success animate-fade-in">
+                <div class="alert-content">
+                    <div class="alert-message" th:text="${success}"></div>
+                </div>
+            </div>
+            <div th:if="${error}" class="alert alert-danger animate-fade-in">
+                <div class="alert-icon"></div>
+                <div class="alert-content">
+                    <div class="alert-message" th:text="${error}"></div>
+                </div>
+            </div>
+            <div th:if="${info}" class="alert alert-info animate-fade-in">
+                <span class="alert-icon">ℹ️</span>
+                <div class="alert-content">
+                    <div class="alert-message" th:text="${info}"></div>
+                </div>
+            </div>
+            
+            <div layout:fragment="content"></div>
+        </main>
+    </div>
+
+    <!-- Global Assistant IA Chat Widget (hidden by default) -->
+    <div id="globalChatWidget" style="display:none; position:fixed; right:24px; bottom:24px; width:360px; max-width:calc(100% - 48px); height:520px; z-index:2000; box-shadow:0 10px 30px rgba(0,0,0,0.3); border-radius:12px; overflow:hidden; background:#0f1724;">
+        <div style="display:flex; flex-direction:column; height:100%; background:#0f1724; color:#e6eef8; font-family:Inter, sans-serif;">
+            <div style="padding:12px 14px; background:linear-gradient(90deg,#334155,#0f1724); display:flex; align-items:center; gap:8px; border-bottom:1px solid rgba(255,255,255,0.05);">
+                <div style="font-size:18px;">Assistant IA</div>
+                <div style="margin-left:auto; font-size:12px; opacity:0.8;">Chat libre</div>
+                <button id="closeGlobalChat" style="margin-left:8px; background:transparent; border:none; color:#e6eef8; font-size:16px; cursor:pointer; padding:4px;">✕</button>
+            </div>
+            <div id="globalChatMessages" style="flex:1; padding:12px; overflow-y:auto; overflow-x:hidden; background:linear-gradient(180deg,#071428 0%, #081029 100%);">
+                <div style="text-align:center; color:#9fb0d3; margin-top:40px; font-size:13px;">Posez une question à l'assistant</div>
+            </div>
+            <div style="padding:10px; border-top:1px solid rgba(255,255,255,0.03); display:flex; gap:8px; background:#071428;">
+                <textarea id="globalChatInput" placeholder="Tapez votre question..." style="flex:1; resize:none; height:44px; padding:8px 10px; border-radius:8px; border:1px solid rgba(255,255,255,0.04); background:#0b2138; color:#e6eef8; font-family:Inter, sans-serif;"></textarea>
+                <button id="globalChatSend" style="background:linear-gradient(90deg,#667eea,#764ba2); border:none; color:white; padding:8px 14px; border-radius:8px; cursor:pointer; white-space:nowrap; font-weight:500;">Envoyer</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function(){
+            console.log('Initializing Global Chat Widget...');
+            
+            const openBtn = document.getElementById('openGlobalChat');
+            const widget = document.getElementById('globalChatWidget');
+            const closeBtn = document.getElementById('closeGlobalChat');
+            const sendBtn = document.getElementById('globalChatSend');
+            const input = document.getElementById('globalChatInput');
+            const messagesContainer = document.getElementById('globalChatMessages');
+
+            if (!openBtn) console.error('openBtn not found');
+            if (!widget) console.error('widget not found');
+            if (!closeBtn) console.error('closeBtn not found');
+            if (!sendBtn) console.error('sendBtn not found');
+            if (!input) console.error('input not found');
+            if (!messagesContainer) console.error('messagesContainer not found');
+
+            function getCookie(name) {
+                const nameEQ = name + "=";
+                const ca = document.cookie.split(';');
+                for(let i=0;i<ca.length;i++) {
+                    let c = ca[i].trim();
+                    if (c.indexOf(nameEQ) === 0) return c.substring(nameEQ.length);
+                }
+                return '';
+            }
+
+            function getCSRFToken() {
+                // Try to get from cookie
+                let token = getCookie('XSRF-TOKEN');
+                if (token) return token;
+                
+                // Try to get from meta tag (if present)
+                const meta = document.querySelector('meta[name="_csrf"]');
+                if (meta) return meta.getAttribute('content');
+                
+                return '';
+            }
+
+            function addMessage(text, cls) {
+                const el = document.createElement('div');
+                el.style.marginBottom = '10px';
+                el.style.display = 'flex';
+                el.style.justifyContent = cls === 'user' ? 'flex-end' : 'flex-start';
+                
+                const bubble = document.createElement('div');
+                bubble.style.display = 'inline-block';
+                bubble.style.padding = '10px 12px';
+                bubble.style.borderRadius = '10px';
+                bubble.style.maxWidth = '85%';
+                bubble.style.whiteSpace = 'pre-wrap';
+                bubble.style.lineHeight = '1.3';
+                bubble.style.wordWrap = 'break-word';
+                
+                if (cls === 'user') {
+                    bubble.style.background = 'linear-gradient(90deg,#667eea,#764ba2)';
+                    bubble.style.color = '#fff';
+                } else {
+                    bubble.style.background = '#0b2138';
+                    bubble.style.color = '#dbeafe';
+                    bubble.style.borderLeft = '3px solid #667eea';
+                }
+                bubble.textContent = text;
+                el.appendChild(bubble);
+                messagesContainer.appendChild(el);
+                messagesContainer.scrollTop = messagesContainer.scrollHeight;
+            }
+
+            // Open widget
+            if (openBtn) {
+                openBtn.addEventListener('click', function(e){
+                    console.log('Open button clicked');
+                    e.preventDefault();
+                    widget.style.display = 'block';
+                    input.focus();
+                    loadHistory();
+                });
+            }
+
+            // Close widget
+            if (closeBtn) {
+                closeBtn.addEventListener('click', function(){
+                    console.log('Close button clicked');
+                    widget.style.display = 'none';
+                });
+            }
+
+            function setLoading(state){
+                if (sendBtn) {
+                    sendBtn.disabled = state;
+                    sendBtn.textContent = state ? '⏳ ...' : 'Envoyer';
+                }
+            }
+
+            async function sendMessage() {
+                const text = input.value.trim();
+                if (!text) {
+                    console.warn('Empty message');
+                    return;
+                }
+                
+                console.log('Sending message:', text);
+                addMessage(text, 'user');
+                input.value = '';
+                setLoading(true);
+                
+                try {
+                    const csrfToken = getCSRFToken();
+                    console.log('CSRF Token retrieved:', csrfToken ? 'Yes (' + csrfToken.substring(0, 10) + '...)' : 'No');
+                    
+                    const headers = {
+                        'Content-Type': 'application/json'
+                    };
+                    
+                    if (csrfToken) {
+                        headers['X-CSRF-TOKEN'] = csrfToken;
+                    }
+                    
+                    const response = await fetch('/api/chat/message', {
+                        method: 'POST',
+                        credentials: 'include',
+                        headers: headers,
+                        body: JSON.stringify({ message: text })
+                    });
+                    
+                    console.log('Response status:', response.status);
+                    const data = await response.json();
+                    console.log('Response data:', data);
+                    
+                    if (data.success && data.aiResponse) {
+                        addMessage(data.aiResponse, 'ai');
+                    } else {
+                        addMessage('Erreur: ' + (data.error || 'Pas de réponse du serveur'), 'ai');
+                    }
+                } catch (err) {
+                    console.error('Error:', err);
+                    addMessage('Erreur de connexion: ' + err.message, 'ai');
+                } finally {
+                    setLoading(false);
+                }
+            }
+
+            if (sendBtn) {
+                sendBtn.addEventListener('click', sendMessage);
+            }
+            
+            if (input) {
+                input.addEventListener('keypress', function(e){
+                    if (e.key === 'Enter' && !e.shiftKey) {
+                        e.preventDefault();
+                        sendMessage();
+                    }
+                });
+            }
+
+            async function loadHistory(){
+                try {
+                    console.log('Loading history...');
+                    const response = await fetch('/api/chat/history', { 
+                        credentials: 'include',
+                        headers: {
+                            'Content-Type': 'application/json'
+                        }
+                    });
+                    console.log('History response status:', response.status);
+                    
+                    const data = await response.json();
+                    console.log('History data:', data);
+                    
+                    if (data.success && Array.isArray(data.messages)){
+                        messagesContainer.innerHTML = '';
+                        data.messages.forEach(m => {
+                            if (m.sender === 'student' && m.userMessage) {
+                                addMessage(m.userMessage, 'user');
+                            } else if (m.sender === 'ai' && m.aiResponse) {
+                                addMessage(m.aiResponse, 'ai');
+                            }
+                        });
+                    }
+                } catch(e) {
+                    console.error('History load error:', e);
+                }
+            }
+        });
+    </script>
+</body>
+</html>

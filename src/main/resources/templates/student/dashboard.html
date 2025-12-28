@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard Étudiant - HouMar-Tech</title>
+    <link th:href="@{/css/style.css}" rel="stylesheet">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="sidebar-brand">
+                <div class="sidebar-brand-icon">💡</div>
+                <span class="sidebar-brand-text">HouMar-Tech</span>
+            </div>
+            
+            <nav class="sidebar-nav">
+                <div class="nav-section-title">Espace Étudiant</div>
+                <a th:href="@{/student/dashboard}" class="nav-item active">
+                    <span class="nav-item-icon">🏠</span>
+                    <span>Mon tableau de bord</span>
+                </a>
+                <a th:href="@{/student/courses}" class="nav-item">
+                    <span class="nav-item-icon">📖</span>
+                    <span>Mes cours</span>
+                </a>
+                <a th:href="@{/student/evaluations}" class="nav-item">
+                    <span class="nav-item-icon">📋</span>
+                    <span>Mes évaluations</span>
+                </a>
+                
+                <div class="nav-section-title">IA & Apprentissage</div>
+                <a th:href="@{/student/courses}" class="nav-item">
+                    <span class="nav-item-icon">💬</span>
+                    <span>Assistant IA</span>
+                </a>
+                <a th:href="@{/student/courses}" class="nav-item">
+                    <span class="nav-item-icon">🤖</span>
+                    <span>Entrainement</span>
+                </a>
+            </nav>
+            
+            <div class="sidebar-footer">
+                <div class="user-info">
+                    <div class="user-avatar">E</div>
+                    <div class="user-details">
+                        <div class="user-name" th:text="${student.fullName}">Étudiant</div>
+                        <div class="user-role">Étudiant</div>
+                    </div>
+                </div>
+                <form th:action="@{/logout}" method="post" style="margin-top: var(--space-4);">
+                    <button type="submit" class="btn btn-secondary btn-full">
+                        Se déconnecter
+                    </button>
+                </form>
+            </div>
+        </aside>
+        
+        <!-- Main Content -->
+        <main class="main-content">
+            <div th:if="${success}" class="alert alert-success animate-fade-in">
+                <div class="alert-content">
+                    <div class="alert-message" th:text="${success}"></div>
+                </div>
+            </div>
+            
+            <div class="page-header">
+                <div class="page-header-content">
+                    <h1 class="page-title">Bonjour, <span th:text="${student.fullName}">Étudiant</span></h1>
+                    <p class="page-subtitle">Votre progression et vos cours</p>
+                </div>
+            </div>
+            
+            <!-- Stats Grid -->
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-icon cyan"></div>
+                    <div class="stat-content">
+                        <div class="stat-label">Cours inscrits</div>
+                        <div class="stat-value" th:text="${totalCourses}">0</div>
+                    </div>
+                </div>
+                
+                <div class="stat-card">
+                    <div class="stat-icon blue"></div>
+                    <div class="stat-content">
+                        <div class="stat-label">Quiz effectués</div>
+                        <div class="stat-value" th:text="${#lists.size(recentAttempts)}">0</div>
+                    </div>
+                </div>
+                
+                <div class="stat-card">
+                    <div class="stat-icon green"></div>
+                    <div class="stat-content">
+                        <div class="stat-label">Évaluations réussies</div>
+                        <div class="stat-value" th:text="${totalPassed}">0</div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Main Content Grid -->
+            <div class="grid grid-cols-3 gap-6" style="margin-bottom: var(--space-8);">
+                <!-- Mes cours - 2 columns -->
+                <div style="grid-column: span 2;">
+                    <div class="card">
+                        <div class="card-header">
+                            <h2 class="card-title">Mes cours</h2>
+                            <a th:href="@{/student/courses}" class="btn btn-outline btn-sm">Voir tout →</a>
+                        </div>
+                        
+                        <div th:if="${#lists.isEmpty(courses)}">
+                            <div class="empty-state" style="padding: var(--space-8);">
+                                    <div class="empty-state-icon" style="font-size:48px; display:flex; align-items:center; justify-content:center;">🎓</div>
+                                    <h3 class="empty-state-title">Aucun cours inscrit</h3>
+                                    <p class="empty-state-description">Contactez votre administrateur pour vous inscrire à des cours.</p>
+                                </div>
+                        </div>
+                        
+                        <div th:unless="${#lists.isEmpty(courses)}" class="courses-grid" style="margin-top: var(--space-6);">
+                            <div th:each="course : ${courses}" class="course-card">
+                                <div class="course-card-image"></div>
+                                <div class="course-card-body">
+                                    <div class="course-card-category" th:text="'Général'">Catégorie</div>
+                                    <h3 class="course-card-title" th:text="${course.title}">Titre du cours</h3>
+                                    <p class="course-card-description" th:text="${#strings.abbreviate(course.description, 100)}">Description</p>
+                                </div>
+                                <div class="course-card-footer">
+                                    <a th:href="@{/student/courses/{id}(id=${course.id})}" class="btn btn-primary btn-sm">
+                                        Accéder
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Réussites -->
+                <div>
+                    <div class="card">
+                        <div class="card-header">
+                            <h3 class="card-title">Réussites</h3>
+                        </div>
+                        <div style="display: flex; flex-direction: column; gap: var(--space-3);">
+                            <div style="display: flex; align-items: center; gap: var(--space-3); padding: var(--space-3); border-radius: var(--radius-lg); background: rgba(16, 185, 129, 0.1);" th:classappend="${totalCourses > 0} ? '' : 'style: opacity: 0.5;'">
+                                <div style="display: flex; align-items: center; justify-content: center; width: 40px; height: 40px; background: rgba(16, 185, 129, 0.2); border-radius: 50%; font-size: 20px;">
+                                    📚
+                                </div>
+                                <span class="text-sm font-semibold">Premier cours</span>
+                            </div>
+                            <div style="display: flex; align-items: center; gap: var(--space-3); padding: var(--space-3); border-radius: var(--radius-lg); background: rgba(16, 185, 129, 0.1);" th:classappend="${#lists.size(recentAttempts) > 0} ? '' : 'style: opacity: 0.5;'">
+                                <div style="display: flex; align-items: center; justify-content: center; width: 40px; height: 40px; background: rgba(16, 185, 129, 0.2); border-radius: 50%; font-size: 20px;">
+                                    🎯
+                                </div>
+                                <span class="text-sm font-semibold">Premier quiz</span>
+                            </div>
+                            <div style="display: flex; align-items: center; gap: var(--space-3); padding: var(--space-3); border-radius: var(--radius-lg); background: rgba(16, 185, 129, 0.1);" th:classappend="${totalPassed > 0} ? '' : 'style: opacity: 0.5;'">
+                                <div style="display: flex; align-items: center; justify-content: center; width: 40px; height: 40px; background: rgba(16, 185, 129, 0.2); border-radius: 50%; font-size: 20px;">
+                                    ✅
+                                </div>
+                                <span class="text-sm font-semibold">Première réussite</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Historique Quiz -->
+            <div class="card">
+                <div class="card-header">
+                    <h2 class="card-title">Historique des quiz</h2>
+                </div>
+                
+                <div th:if="${#lists.isEmpty(recentAttempts)}">
+                    <div class="empty-state" style="padding: var(--space-8);">
+                        <div class="empty-state-icon" style="font-size:48px; display:flex; align-items:center; justify-content:center;">🧠</div>
+                        <h3 class="empty-state-title">Aucun quiz effectué</h3>
+                        <p class="empty-state-description">Commencez par accéder à un cours et générer un quiz IA.</p>
+                    </div>
+                </div>
+                
+                <div th:unless="${#lists.isEmpty(recentAttempts)}" class="table-container" style="margin-top: var(--space-6);">
+                    <div class="table-wrapper">
+                        <table class="table">
+                            <thead>
+                                <tr>
+                                    <th>Cours</th>
+                                    <th>Date</th>
+                                    <th>Score</th>
+                                    <th>Statut</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr th:each="attempt : ${recentAttempts}">
+                                    <td th:text="${attempt.course.title}">Cours</td>
+                                    <td th:text="${#temporals.format(attempt.attemptDate, 'dd/MM/yyyy')}">Date</td>
+                                    <td>
+                                        <div class="progress-bar-container">
+                                            <div class="progress-bar" th:style="'width: ' + ${attempt.score} + '%'"></div>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <span class="badge" th:classappend="${attempt.passed} ? 'badge-success' : 'badge-warning'" 
+                                              th:text="${attempt.passed} ? 'Réussi' : 'En cours'">
+                                        </span>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+</body>
+</html>

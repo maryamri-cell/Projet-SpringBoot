@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mes Évaluations - HouMar-Tech</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link th:href="@{/css/style.css}" rel="stylesheet">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="sidebar-brand">
+                <div class="sidebar-brand-icon">💡</div>
+                <span class="sidebar-brand-text">HouMar-Tech</span>
+            </div>
+            
+            <nav class="sidebar-nav">
+                <div class="nav-section-title">Espace Étudiant</div>
+                <a th:href="@{/student/dashboard}" class="nav-item">
+                    <span class="nav-item-icon">🏠</span>
+                    <span>Mon tableau de bord</span>
+                </a>
+                <a th:href="@{/student/courses}" class="nav-item">
+                    <span class="nav-item-icon">📖</span>
+                    <span>Mes cours</span>
+                </a>
+                <a th:href="@{/student/evaluations}" class="nav-item active">
+                    <span class="nav-item-icon">📋</span>
+                    <span>Mes évaluations</span>
+                </a>
+                
+                <div class="nav-section-title">IA & Apprentissage</div>
+                <a th:href="${course != null} ? @{/student/courses/{id}/chat(id=${course.id})} : @{/student/courses}" class="nav-item">
+                    <span class="nav-item-icon">💬</span>
+                    <span>Assistant IA</span>
+                </a>
+                <a th:href="@{/student/courses}" class="nav-item">
+                    <span class="nav-item-icon">🤖</span>
+                    <span>Entrainement</span>
+                </a>
+            </nav>
+            
+            <div class="sidebar-footer">
+                <div class="user-info">
+                    <div class="user-avatar">E</div>
+                    <div class="user-details">
+                        <div class="user-name" sec:authentication="name">Étudiant</div>
+                        <div class="user-role">Étudiant</div>
+                    </div>
+                </div>
+                <form th:action="@{/logout}" method="post" style="margin-top: 1rem;">
+                    <button type="submit" class="btn btn-secondary" style="width: 100%;">
+                        🚪 Se déconnecter
+                    </button>
+                </form>
+            </div>
+        </aside>
+        
+        <!-- Main Content -->
+        <main class="main-content">
+            <div class="page-header">
+                <div>
+                    <h1 class="page-title">📝 Mes Évaluations</h1>
+                    <p class="page-subtitle">Toutes les évaluations de vos cours — commencez quand vous êtes prêt</p>
+                </div>
+            </div>
+
+            <!-- Top banner -->
+            <div class="content-section card" style="display:flex; align-items:center; gap:1rem; padding:1rem 1.25rem;">
+                <div style="font-size:1.75rem;">🎯</div>
+                <div style="flex:1;">
+                    <strong>Rappel :</strong>
+                    Passez les évaluations créées par votre professeur. Objectif recommandé: <span style="color:var(--accent-green); font-weight:600;">70%</span>.
+                </div>
+                <div>
+                    <a th:href="@{/student/courses}" class="btn btn-outline">📚 Mes cours</a>
+                </div>
+            </div>
+
+            <!-- Evaluations grid -->
+            <div class="content-section" style="margin-top:1.25rem;">
+                <div class="section-header">
+                    <h3 class="section-title">📋 Évaluations disponibles</h3>
+                </div>
+
+                <div th:if="${#lists.isEmpty(allEvaluations)}" class="empty-state" style="padding:1.5rem;">
+                    <div class="empty-state-icon">📝</div>
+                    <h4>Aucune évaluation disponible</h4>
+                    <p>Il n'y a actuellement aucune évaluation associée à vos cours.</p>
+                </div>
+
+                <div th:unless="${#lists.isEmpty(allEvaluations)}" class="grid" style="display:grid; grid-template-columns: repeat(auto-fill, minmax(420px, 1fr)); gap:1.25rem;">
+                    <div th:each="evalInfo : ${allEvaluations}" class="card" style="padding:1.5rem; min-height:220px; border-radius:12px; box-shadow: 0 6px 18px rgba(16,24,40,0.06);">
+                        <div style="display:flex; justify-content:space-between; gap:1rem; align-items:flex-start;">
+                            <div style="flex:1;">
+                                <a th:href="@{/student/courses/{id}(id=${evalInfo.course.id})}" class="badge badge-info" style="text-decoration:none;">📚 <span th:text="${evalInfo.course.title}">Cours</span></a>
+                                <h3 style="margin:0.5rem 0 0; color:var(--text-primary); font-size:1.45rem; font-weight:700;" th:text="${evalInfo.evaluation.title}">Titre</h3>
+                                <p style="margin:0.5rem 0; color:var(--text-muted); font-size:1rem;" th:text="${#strings.abbreviate(evalInfo.evaluation.description, 160)}">Description</p>
+
+                                <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+                                    <span class="badge">📝 <span th:text="${#lists.size(evalInfo.evaluation.questions)}">0</span></span>
+                                    <span class="badge">⏱️ <span th:text="${evalInfo.evaluation.duration}">30</span> min</span>
+                                    <span class="badge" style="background: rgba(249,115,22,0.08); color:var(--accent-orange);">🎯 Seuil: <span th:text="${evalInfo.evaluation.passingScore}">70</span>%</span>
+                                </div>
+                            </div>
+
+                            <div style="display:flex; flex-direction:column; gap:0.5rem; align-items:flex-end;">
+                                <div th:if="${evalInfo.passed}" style="text-align:right;">
+                                    <span class="badge badge-success">✓ RÉUSSI</span>
+                                    <a th:href="@{/student/evaluations/{id}/start(id=${evalInfo.evaluation.id})}" class="btn btn-secondary btn-sm" style="display:block; margin-top:0.5rem;">🔄 Repasser</a>
+                                </div>
+                                <div th:unless="${evalInfo.passed}" style="text-align:right;">
+                                    <a th:href="@{/student/evaluations/{id}/start(id=${evalInfo.evaluation.id})}" class="btn btn-primary btn-sm">🚀 Commencer</a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Grouped by course -->
+            <div class="content-section" style="margin-top:1.25rem;">
+                <div class="section-header">
+                    <h3 class="section-title">📚 Évaluations par cours</h3>
+                </div>
+
+                <div th:if="${#lists.isEmpty(courses)}" class="empty-state" style="padding:1rem;">
+                    <div class="empty-state-icon">📚</div>
+                    <h4>Aucun cours inscrit</h4>
+                    <p>Inscrivez-vous à un cours pour accéder à ses évaluations.</p>
+                </div>
+
+                <div th:unless="${#lists.isEmpty(courses)}" class="grid" style="display:grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap:1rem;">
+                    <div th:each="course : ${courses}" class="course-card card" style="padding:1.25rem; display:flex; flex-direction:column; gap:0.5rem; min-height:160px; border-radius:10px; box-shadow: 0 4px 12px rgba(16,24,40,0.04);">
+                        <div style="display:flex; align-items:center; gap:0.75rem;">
+                            <div class="course-badge">📚</div>
+                            <div style="font-weight:600;" th:text="${course.title}">Titre du cours</div>
+                        </div>
+                        <div style="color:var(--text-muted); font-size:0.9rem;" th:text="${#strings.abbreviate(course.description, 120)}">Description</div>
+                        <div style="margin-top:auto; display:flex; gap:0.5rem;">
+                            <a th:href="@{/student/courses/{id}/evaluations(id=${course.id})}" class="btn btn-secondary btn-sm">📋 Voir</a>
+                            <a th:href="@{/student/courses/{id}(id=${course.id})}" class="btn btn-primary btn-sm">📖 Cours</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+</body>
+</html>
